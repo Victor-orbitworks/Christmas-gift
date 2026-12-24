@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -14,7 +15,7 @@
   #term { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
 
   /* Pantallas superpuestas. El contenido se centra con margin:auto (no con justify-content),
-     asÃ­ nunca se corta por arriba cuando la pantalla es pequeÃ±a. Si no cabe, se puede desplazar. */
+     así nunca se corta por arriba cuando la pantalla es pequeña. Si no cabe, se puede desplazar. */
   .overlay {
     position: fixed; inset: 0; z-index: 6;
     display: flex; flex-direction: column; align-items: stretch;
@@ -181,11 +182,11 @@
 <!--
   MÚSICA (opcional)
   No pongas canciones con derechos de autor que no tengas permiso de usar.
-  Guarda tu archivo de audio (por ejemplo cancion.mp3) en la MISMA carpeta que este archivo index.html.
-  Después cambia el nombre en la línea MUSIC_SRC de la sección de configuración, más abajo.
-  Si el archivo no existe, la página simplemente se queda en silencio.
+  Guarda tus tres archivos MP3 en la MISMA carpeta que este archivo index.html.
+  Cambia sus nombres en MUSIC_TRACKS, en la sección de configuración.
+  Si los archivos no existen, la página simplemente se queda en silencio.
 -->
-<audio id="bgm" loop preload="none"></audio>
+<audio id="bgm" preload="none"></audio>
 
 <script>
 // ==================================================================
@@ -193,15 +194,14 @@
 // ==================================================================
 //
 // PASO 1: CAMBIAR LA MÚSICA
-//   a) Pon tu archivo MP3 en la misma carpeta que este HTML.
-//   b) Si el archivo se llama "cancion.mp3", deja MUSIC_SRC como "cancion.mp3".
-//      Si tiene otro nombre, escribe aquí ese nombre EXACTO, respetando mayúsculas
-//      y espacios. Ejemplo: const MUSIC_SRC = "mi canción.mp3";
-//   c) No escribas una ruta de tu ordenador: el MP3 debe viajar junto al HTML.
-//   d) El sonido empieza en el primer clic de "Tap to open". Los navegadores
-//      bloquean el autoplay antes de un clic; este botón ya sirve como permiso.
-//   e) Para quitar la música, deja las comillas vacías: const MUSIC_SRC = "".
-//   f) Si publicas la página, sube el MP3 a la misma carpeta/ruta relativa del HTML.
+//   a) Pon tus tres archivos MP3 en la misma carpeta que este HTML.
+//   b) Escribe sus nombres exactos, en el orden en que quieres que suenen,
+//      dentro de MUSIC_TRACKS. Ejemplo: ["primera.mp3", "segunda.mp3", "tercera.mp3"].
+//   c) No escribas rutas de tu ordenador: los MP3 deben viajar junto al HTML.
+//   d) La música empieza al pulsar "Tap to open". Al terminar la tercera canción,
+//      la reproducción vuelve automáticamente a la primera.
+//   e) Para quitar la música, deja MUSIC_TRACKS como una lista vacía: [].
+//   f) Si publicas la página, sube los tres MP3 a la misma carpeta/ruta relativa del HTML.
 //
 // PASO 2: CAMBIAR EL TÍTULO, LOS PÁRRAFOS Y LA FIRMA DE LA CARTA
 //   a) TÍTULO: cambia el texto que está entre comillas en la línea LETTER_TITLE.
@@ -240,11 +240,9 @@ const LETTER_PARAGRAPHS = [
 
 const SIGNATURE = "Forever yours, Victor";
 
-// NOMBRE EXACTO DEL MP3 (en la misma carpeta que este HTML).
-// Ejemplo: si tu archivo se llama "cancion.mp3", escribe "cancion.mp3".
-// El audio comienza al pulsar "Tap to open" (primer clic, permitido por el navegador).
-// Para desactivar la música: const MUSIC_SRC = "";
-const MUSIC_SRC = "song.mp3";
+// NOMBRES EXACTOS DE LOS TRES MP3, en el orden de reproducción.
+// Ejemplo: ["primera.mp3", "segunda.mp3", "tercera.mp3"].
+const MUSIC_TRACKS = ["song1.mp3", "song2.mp3", "song3.mp3"];
 
 // ==================================================================
 // MOTOR DEL EFECTO (no hace falta tocar nada de aquí hacia abajo)
@@ -797,10 +795,20 @@ LETTER_PARAGRAPHS.forEach((text) => {
   $('lbody').appendChild(p);
 });
 
+let currentTrackIndex = 0;
+const bgm = $('bgm');
+
+bgm.addEventListener('ended', () => {
+  if (!MUSIC_TRACKS.length) return;
+  currentTrackIndex = (currentTrackIndex + 1) % MUSIC_TRACKS.length;
+  bgm.src = MUSIC_TRACKS[currentTrackIndex];
+  bgm.play().catch(() => {});
+});
+
 $('openBtn').addEventListener('click', () => {
-  if (MUSIC_SRC) {
-    const bgm = $('bgm');
-    bgm.src = MUSIC_SRC;
+  if (MUSIC_TRACKS.length) {
+    currentTrackIndex = 0;
+    bgm.src = MUSIC_TRACKS[currentTrackIndex];
     bgm.volume = 0.5;
     bgm.play().catch(() => {});
   }
@@ -815,10 +823,8 @@ $('nextBtn').addEventListener('click', () => {
   morphStarted = performance.now();
   morphTargets = makeEnvelopeTargets();
   $('nextBtn').classList.remove('show');
-  if (MUSIC_SRC) {
-    const bgm = $('bgm');
-    if (!bgm.src) bgm.src = MUSIC_SRC;
-    if (bgm.paused) bgm.play().catch(() => {});
+  if (MUSIC_TRACKS.length && bgm.paused) {
+    bgm.play().catch(() => {});
   }
 });
 
