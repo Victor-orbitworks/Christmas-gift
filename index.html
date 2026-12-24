@@ -1,0 +1,837 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>For Adriana</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; height: 100%; overflow: hidden; background: #050811;
+    font-family: "Courier New", Consolas, "Fira Code", monospace;
+    color: #d8f5e6; -webkit-tap-highlight-color: transparent;
+  }
+  #term { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+
+  /* Pantallas superpuestas. El contenido se centra con margin:auto (no con justify-content),
+     asÃ­ nunca se corta por arriba cuando la pantalla es pequeÃ±a. Si no cabe, se puede desplazar. */
+  .overlay {
+    position: fixed; inset: 0; z-index: 6;
+    display: flex; flex-direction: column; align-items: stretch;
+    padding: max(20px, env(safe-area-inset-top)) 20px max(20px, env(safe-area-inset-bottom));
+    overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain;
+    text-align: center;
+    background: rgba(5, 8, 17, 0.6);
+    opacity: 0; visibility: hidden; transition: opacity 1.2s ease, visibility 1.2s ease;
+  }
+  .overlay.on { opacity: 1; visibility: visible; }
+  .overlay > * { margin-left: auto; margin-right: auto; }
+  #intro > * { margin-top: auto; margin-bottom: auto; }
+  .kicker { letter-spacing: 0.25em; text-transform: uppercase; font-size: 12px; color: #8fe3c0; margin: 0 0 10px; }
+  h1 {
+    font-family: Georgia, "Times New Roman", serif; font-weight: normal;
+    font-size: clamp(40px, 11vw, 72px); color: #ffd9e2; margin: 0 0 10px;
+    text-shadow: 0 0 18px rgba(255, 150, 190, 0.5);
+  }
+  .sub { color: #b9d7cb; font-size: 15px; margin: 0 0 28px; }
+  button.btn {
+    padding: 13px 28px; border-radius: 999px;
+    border: 1px solid rgba(143, 227, 192, 0.7); background: rgba(10, 20, 30, 0.6);
+    color: #d8f5e6; font: inherit; font-size: 16px; letter-spacing: 0.06em; cursor: pointer;
+    box-shadow: 0 0 22px rgba(143, 227, 192, 0.25);
+  }
+  button.btn:active { transform: scale(0.97); }
+  #nextBtn {
+    position: fixed; z-index: 4; left: 50%; bottom: max(32px, env(safe-area-inset-bottom));
+    transform: translateX(-50%); opacity: 0; pointer-events: none; transition: opacity 1.4s ease;
+  }
+  #nextBtn.show { opacity: 1; pointer-events: auto; }
+
+  #nextBtn {
+    position: fixed; z-index: 4; left: 50%; bottom: max(32px, env(safe-area-inset-bottom));
+    transform: translateX(-50%); opacity: 0; pointer-events: none; transition: opacity .8s ease;
+  }
+  #nextBtn.show { opacity: 1; pointer-events: auto; }
+  #letter {
+    transition: opacity .18s ease, visibility .18s ease;
+    justify-content: center; align-items: center; gap: 0;
+    background: rgba(3, 6, 14, .82);
+    padding: max(18px, env(safe-area-inset-top)) 16px max(18px, env(safe-area-inset-bottom));
+  }
+  .mail-stage {
+    width: min(92vw, 620px); height: min(76vh, 570px); min-height: 360px;
+    position: relative; display: grid; place-items: center; perspective: 1200px;
+    margin: auto;
+  }
+  .envelope {
+    position: absolute; width: min(84vw, 500px); height: clamp(220px, 47vw, 310px);
+    max-height: 58%; bottom: 12%; border-radius: 9px;
+    background: linear-gradient(145deg, #f4dfb9, #dfbd8d);
+    box-shadow: 0 24px 60px rgba(0,0,0,.48), inset 0 1px 0 rgba(255,255,255,.7);
+    border: 1px solid rgba(111,75,42,.38); overflow: visible; z-index: 3;
+  }
+  .env-pocket {
+    position: absolute; inset: 0; overflow: hidden; border-radius: 8px;
+    background: linear-gradient(135deg, #ecd2a7, #d9b482);
+  }
+  .env-pocket::before {
+    content: ""; position: absolute; inset: 0;
+    background: linear-gradient(34deg, transparent 49.5%, rgba(126,82,43,.24) 50%, transparent 50.7%),
+                linear-gradient(-34deg, transparent 49.5%, rgba(126,82,43,.2) 50%, transparent 50.7%);
+  }
+  .env-pocket::after {
+    content: ""; position: absolute; inset: 0;
+    clip-path: polygon(0 100%, 50% 42%, 100% 100%);
+    background: linear-gradient(155deg, #f2dcb6, #d7b17e);
+    border-top: 1px solid rgba(120,79,42,.28);
+  }
+  .env-flap {
+    position: absolute; left: 0; right: 0; top: -1px; height: 68%;
+    transform-origin: 50% 0%; transform: rotateX(0deg);
+    transition: transform 1.05s cubic-bezier(.2,.75,.25,1);
+    z-index: 5; transform-style: preserve-3d;
+    clip-path: polygon(0 0, 100% 0, 50% 100%);
+    background: linear-gradient(160deg, #f8e8c9, #d9b583);
+    filter: drop-shadow(0 5px 4px rgba(91,59,31,.16));
+  }
+  .seal {
+    position: absolute; z-index: 7; left: 50%; top: 48%;
+    width: 48px; height: 48px; transform: translate(-50%,-50%);
+    border-radius: 50%; display: grid; place-items: center;
+    color: #ffe5df; font-size: 23px;
+    background: radial-gradient(circle at 35% 28%, #f17b82, #a91f3c 72%);
+    border: 2px solid rgba(112,15,37,.45);
+    box-shadow: 0 3px 8px rgba(70,20,25,.35), inset 0 1px 3px rgba(255,255,255,.35);
+    transition: opacity .3s ease, transform .5s ease;
+  }
+  .letter-sheet {
+    position: absolute; z-index: 2; bottom: 13%;
+    width: min(78vw, 450px); height: min(68%, 390px);
+    padding: 30px clamp(20px, 5vw, 42px); overflow: auto;
+    color: #463526; text-align: left;
+    background: linear-gradient(115deg, #fffaf0, #f3e6ce);
+    border: 1px solid #d8c5a5; border-radius: 3px;
+    box-shadow: 0 12px 34px rgba(0,0,0,.3);
+    opacity: 0; transform: translateY(70px) scale(.96);
+    transition: transform 1s cubic-bezier(.18,.75,.25,1) .55s, opacity .65s ease .55s, z-index 0s linear .55s;
+  }
+  .letter-sheet h2 {
+    margin: 0 0 18px; text-align: center; color: #8f3448;
+    font: normal clamp(27px, 6vw, 38px) Georgia, "Times New Roman", serif;
+  }
+  .letter-sheet p {
+    margin: 0 0 14px; font: 16px/1.7 Georgia, "Times New Roman", serif;
+    color: #493b30; white-space: pre-wrap;
+  }
+  .letter-sheet .sig { text-align: right; color: #8f3448; font-style: italic; }
+  #letter.opened .env-flap { transform: rotateX(180deg); }
+  #letter.opened .seal { opacity: 0; transform: translate(-50%,-50%) scale(.4); }
+  #letter.opened .letter-sheet { z-index: 6; opacity: 1; transform: translateY(-42%) scale(1); }
+  /* Al volver: primero la carta se desliza dentro y la solapa cierra el sobre. */
+  #letter.closing .env-flap { transform: rotateX(0deg); }
+  #letter.closing .seal { opacity: 1; transform: translate(-50%,-50%) scale(1); }
+  #letter.closing .letter-sheet {
+    z-index: 2; opacity: 0; transform: translateY(70px) scale(.96);
+    transition: transform .62s cubic-bezier(.4,0,.2,1), opacity .42s ease;
+  }
+  .back {
+    flex: 0 0 auto; margin: 18px auto 0; padding: 9px 14px;
+    background: rgba(8,15,25,.65); border: 1px solid rgba(143,227,192,.45);
+    border-radius: 999px; color: #b8ead4; font: inherit; font-size: 14px;
+    cursor: pointer; position: relative; z-index: 8;
+  }
+  @media (max-height: 620px) {
+    .mail-stage { height: 72vh; min-height: 320px; }
+    .envelope { bottom: 8%; height: 220px; }
+    .letter-sheet { height: 76%; padding-top: 20px; padding-bottom: 18px; }
+  }
+</style>
+</head>
+<body>
+
+<canvas id="term"></canvas>
+
+<!-- Pantalla de inicio -->
+<section id="intro" class="overlay on">
+  <p class="kicker">A Christmas Eve gift</p>
+  <h1>For Adriana</h1>
+  <p class="sub">Something special is compiling for you...</p>
+  <button id="openBtn" class="btn">Tap to open</button>
+</section>
+
+<button id="nextBtn" class="btn">Read your letter</button>
+
+<!-- Sobre y carta, reconstruidos desde cero -->
+<section id="letter" class="overlay">
+  <div class="mail-stage">
+    <article class="letter-sheet">
+      <h2 id="ltitle"></h2>
+      <div id="lbody"></div>
+      <p class="sig" id="lsig"></p>
+    </article>
+    <div class="envelope" aria-label="Sobre de papel">
+      <div class="env-pocket"></div>
+      <div class="env-flap"></div>
+      <div class="seal" aria-hidden="true">♥</div>
+    </div>
+  </div>
+  <button class="back" id="backBtn">Back to the bouquet</button>
+</section>
+
+<!--
+  MÚSICA (opcional)
+  No pongas canciones con derechos de autor que no tengas permiso de usar.
+  Guarda tu archivo de audio (por ejemplo cancion.mp3) en la MISMA carpeta que este archivo index.html.
+  Después cambia el nombre en la línea MUSIC_SRC de la sección de configuración, más abajo.
+  Si el archivo no existe, la página simplemente se queda en silencio.
+-->
+<audio id="bgm" loop preload="none"></audio>
+
+<script>
+// ==================================================================
+// CONFIGURACIÓN: AQUÍ PUEDES PERSONALIZAR TODO (no necesitas saber programar)
+// ==================================================================
+//
+// PASO 1: CAMBIAR LA MÚSICA
+//   a) Pon tu archivo MP3 en la misma carpeta que este HTML.
+//   b) Si el archivo se llama "cancion.mp3", deja MUSIC_SRC como "cancion.mp3".
+//      Si tiene otro nombre, escribe aquí ese nombre EXACTO, respetando mayúsculas
+//      y espacios. Ejemplo: const MUSIC_SRC = "mi canción.mp3";
+//   c) No escribas una ruta de tu ordenador: el MP3 debe viajar junto al HTML.
+//   d) El sonido empieza en el primer clic de "Tap to open". Los navegadores
+//      bloquean el autoplay antes de un clic; este botón ya sirve como permiso.
+//   e) Para quitar la música, deja las comillas vacías: const MUSIC_SRC = "".
+//   f) Si publicas la página, sube el MP3 a la misma carpeta/ruta relativa del HTML.
+//
+// PASO 2: CAMBIAR EL TÍTULO, LOS PÁRRAFOS Y LA FIRMA DE LA CARTA
+//   a) TÍTULO: cambia el texto que está entre comillas en la línea LETTER_TITLE.
+//   b) PÁRRAFOS: cada párrafo está entre comillas " " y los párrafos se separan con una coma.
+//      - Para cambiar un párrafo, borra solo el texto dentro de las comillas y escribe el tuyo.
+//      - Para añadir un párrafo, copia una línea completa, pon una coma al final de la línea anterior,
+//        y escribe tu texto entre comillas.
+//      - Para quitar un párrafo, borra la línea completa (incluida su coma).
+//   c) FIRMA: cambia el texto de la línea SIGNATURE, que aparece al final de la carta.
+//
+// IMPORTANTE:
+//   - No borres las comillas " " ni las comas , de las líneas de configuración.
+//   - No escribas comillas dobles (") dentro de tu texto; si necesitas comillas, usa comillas simples (').
+//   - Si algo se rompe, abre el archivo de nuevo con la versión anterior que guardaste y repite el cambio.
+//
+// ------------------------------------------------------------------
+
+const LETTER_TITLE = "My Dearest Adriana";
+
+// >>> CARTA DE MARCADOR: Víctor, reemplaza el texto entre comillas con tus propias palabras.
+const LETTER_PARAGRAPHS = [
+  "[PLACEHOLDER: Victor, write your letter here. Replace this text with your own words.]",
+  "[PLACEHOLDER: Second paragraph. Add as many paragraphs as you want, each in its own quotes.]",
+  "[PLACEHOLDER: Final paragraph. Close with what you want her to remember.]"
+];
+
+const SIGNATURE = "Forever yours, Victor";
+
+// NOMBRE EXACTO DEL MP3 (en la misma carpeta que este HTML).
+// Ejemplo: si tu archivo se llama "cancion.mp3", escribe "cancion.mp3".
+// El audio comienza al pulsar "Tap to open" (primer clic, permitido por el navegador).
+// Para desactivar la música: const MUSIC_SRC = "";
+const MUSIC_SRC = "song.mp3";
+
+// ==================================================================
+// MOTOR DEL EFECTO (no hace falta tocar nada de aquí hacia abajo)
+// ==================================================================
+
+const $ = (id) => document.getElementById(id);
+const canvas = $('term');
+const ctx = canvas.getContext('2d', { alpha: false });
+
+// Paleta de caracteres del ramo: de más brillante a más oscuro
+const RAMP = "@%#*+=:-.";
+// Copos de nieve
+const SNOW_CH = ['*', '+', '\u2022', '\u00B7', 'x', 'o', '.'];
+const CAM = 260;          // distancia de la cámara (más grande = perspectiva más plana)
+const TIE = [0, -2, 0];   // punto donde se unen los tallos y se ata el lazo
+const BASE_Y = -58;       // parte inferior del abanico de tallos
+
+let W = 0, H = 0, DPR = 1, cols = 0, rows = 0, cw = 8, ch = 12, fs = 10, UNIT = 1;
+let zb, chs, rr, gg, bb;
+const dirty = [];
+const SPRITES = new Map();
+
+let seed = 13;
+function R() { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; }
+const clamp = (v, a = 0, b = 255) => (v < a ? a : v > b ? b : v);
+const clamp01 = (v) => clamp(v, 0, 1);
+function jit(c, j) { return [clamp(c[0] + (R() - 0.5) * j), clamp(c[1] + (R() - 0.5) * j), clamp(c[2] + (R() - 0.5) * j)]; }
+function bez(u, a, c, b) {
+  const v = 1 - u;
+  return [0, 1, 2].map((k) => v * v * a[k] + 2 * v * u * c[k] + u * u * b[k]);
+}
+function hash2(a, b) { return (((a * 374761393) + (b * 668265263)) >>> 0) % 1000 / 1000; }
+
+// ---------- Paleta ----------
+const EUC = [150, 205, 176], EUC2 = [112, 168, 140], STEM = [104, 158, 108];
+const TUL = [255, 250, 244], TUL_IN = [250, 240, 236];
+const PINK = [255, 136, 176], PINK2 = [255, 200, 218];
+const LIL_W = [255, 252, 248], LIL_W2 = [246, 240, 236];       // lirio blanco
+const LIL_P = [255, 140, 185], LIL_P2 = [255, 196, 216];       // lirio rosa
+const CENTRE_W = [236, 232, 190], CENTRE_P = [236, 110, 160];  // centro del lirio
+const STAMEN_W = [240, 160, 70], ANTHER_W = [190, 80, 30];     // estambres blancos
+const STAMEN_P = [255, 210, 120], ANTHER_P = [150, 40, 70];    // estambres rosas
+const PISTIL = [200, 230, 160];
+const TWINE = [230, 200, 142];
+
+// Sombreado: más brillante cuando la superficie mira a la luz (delante y a la izquierda)
+const light = (th) => 0.55 + 0.45 * (0.5 + 0.5 * Math.cos(th - 0.6));
+
+// ---------- Nube de puntos del ramo ----------
+const PTS = [];
+let KIND = 'stem';
+function pt(x, y, z, c, t0, b) {
+  PTS.push({ x, y, z, r: c[0], g: c[1], bl: c[2], t0, b, kind: KIND, ph: R() * 6.283, sp: R() < 0.035, tg: 0 });
+}
+
+// Tipos de flor en el ramo. Se repiten en este orden para que se mezclen con el eucalipto.
+const HEAD_TYPES = ['euc', 'wLily', 'pTulip', 'wTulip', 'euc', 'pLily', 'wTulip', 'pTulip', 'wLily', 'euc', 'pLily', 'wTulip'];
+
+// Tulipán: copa con capa interior
+function buildTulip(h, outer, inner) {
+  KIND = 'bloom';
+  for (let j = 0; j < 10; j++) {
+    const hh = j / 9;
+    for (let k = 0; k < 16; k++) {
+      const th = (k / 16) * Math.PI * 2;
+      const r = 0.6 + 5.8 * Math.pow(hh, 0.9) * (0.82 + 0.18 * Math.cos(3 * th));
+      const y = h.y + 0.4 + 12 * hh;
+      pt(h.x + r * Math.cos(th), y, h.z + r * Math.sin(th), jit(outer, 10),
+        3.3 + h.i * 0.06 + hh * 0.7, light(th) * (0.75 + 0.25 * hh));
+      pt(h.x + r * 0.5 * Math.cos(th), y - 0.5, h.z + r * 0.5 * Math.sin(th), jit(inner, 8),
+        3.3 + h.i * 0.06 + hh * 0.7, 0.6 + 0.2 * hh);
+    }
+  }
+}
+
+// Lirio: seis pétalos, pistilo y estambres con anteras visibles
+function buildLily(h, petA, petB, centre, stamen, anther) {
+  KIND = 'bloom';
+  // Pétalos
+  for (let p = 0; p < 6; p++) {
+    const phi = (p / 6) * Math.PI * 2 + 0.3;
+    for (let s = 0; s <= 12; s++) {
+      const a = s / 12;
+      for (let w = -4; w <= 4; w++) {
+        const d = 13 * a;
+        const wid = 4.8 * Math.pow(Math.sin(Math.PI * a), 0.7) * (w / 4);
+        const x = h.x + Math.cos(phi) * d - Math.sin(phi) * wid;
+        const z = h.z + Math.sin(phi) * d + Math.cos(phi) * wid;
+        const y = h.y + 3.5 * a * a;
+        const c = a < 0.2 ? centre : (a < 0.55 ? petA : petB);
+        pt(x, y, z, jit(c, 10), 4.4 + h.i * 0.08 + a * 0.4, (0.7 + 0.3 * light(phi)) * (0.9 + 0.1 * R()));
+      }
+    }
+  }
+  // Pistilo en el centro
+  for (let s = 0; s < 5; s++) {
+    pt(h.x, h.y + 3.5 + s * 0.8, h.z, PISTIL, 4.9 + h.i * 0.08, 0.9);
+  }
+  // Estambres (hilos) con anteras en la punta
+  for (let s = 0; s < 6; s++) {
+    const a = (s / 6) * Math.PI * 2;
+    for (let u = 0; u < 5; u++) {
+      pt(h.x + Math.cos(a) * (1 + u * 1.2), h.y + 3.5 + u * 0.9, h.z + Math.sin(a) * (1 + u * 1.2),
+        jit(stamen, 8), 4.9 + h.i * 0.08 + u * 0.05, 0.95);
+    }
+    pt(h.x + Math.cos(a) * 6.5, h.y + 8, h.z + Math.sin(a) * 6.5, anther, 5.0 + h.i * 0.08, 1.0);
+  }
+}
+
+function buildBouquet() {
+  // 1. Cabezas del ramo en forma de cúpula sobre el punto de unión
+  const N = 30;
+  const heads = [];
+  for (let i = 0; i < N; i++) {
+    const u = (i + 0.5) / N;
+    const type = HEAD_TYPES[i % HEAD_TYPES.length];
+    const th = i * 2.399;
+    const r = (type === 'euc' ? 50 : 44) * Math.sqrt(u);
+    heads.push({
+      x: r * Math.cos(th),
+      z: r * Math.sin(th) * 0.8,
+      y: 96 - r * 0.85 + R() * 5,
+      type, i
+    });
+  }
+
+  // 2. Tallos desde el punto de unión hasta cada cabeza
+  heads.forEach((h) => {
+    KIND = 'stem';
+    const ctrl = [h.x * 0.3, 42, h.z * 0.3];
+    const base = h.type === 'euc' ? EUC2 : STEM;
+    for (let s = 0; s <= 36; s++) {
+      const u = s / 36;
+      const q = bez(u, TIE, ctrl, [h.x, h.y, h.z]);
+      pt(q[0], q[1], q[2], jit(base, 18), 0.2 + u * 2.2 + h.i * 0.02, 0.7);
+    }
+  });
+
+  // 3. Abanico de tallos bajo el punto de unión (para que el ramo se sostenga)
+  heads.forEach((h) => {
+    KIND = 'base';
+    const th = h.i * 2.399 + 0.7;
+    const bx = 22 * Math.cos(th), bz = 18 * Math.sin(th);
+    const ctrl = [bx * 0.15, -26, bz * 0.15];
+    for (let s = 0; s <= 24; s++) {
+      const u = s / 24;
+      const q = bez(u, TIE, ctrl, [bx, BASE_Y, bz]);
+      pt(q[0], q[1], q[2], jit(STEM, 16), 1.8 + u * 1.6 + h.i * 0.02, 0.65);
+    }
+    KIND = 'leaf';
+    [0.4, 0.65].forEach((uu) => {
+      const q = bez(uu, TIE, ctrl, [bx, BASE_Y, bz]);
+      for (let c = 0; c < 6; c++) {
+        const a = R() * 6.283, rad = 1.5 + R() * 3.5;
+        pt(q[0] + Math.cos(a) * rad, q[1] + (R() - 0.5) * 3, q[2] + Math.sin(a) * rad,
+          jit(R() < 0.5 ? EUC : EUC2, 26), 2.6 + uu * 1.2, 0.6 + 0.3 * R());
+      }
+    });
+  });
+
+  // 4. Eucalipto: racimos de hojas a lo largo de los tallos y copa de relleno
+  heads.filter((h) => h.type === 'euc').forEach((h) => {
+    KIND = 'leaf';
+    const ctrl = [h.x * 0.3, 42, h.z * 0.3];
+    [0.3, 0.45, 0.6, 0.75, 0.9].forEach((uu) => {
+      const q = bez(uu, TIE, ctrl, [h.x, h.y, h.z]);
+      for (let c = 0; c < 18; c++) {
+        const a = R() * 6.283, rad = R() * 6.5;
+        pt(q[0] + Math.cos(a) * rad, q[1] + (R() - 0.5) * 4, q[2] + Math.sin(a) * rad,
+          jit(R() < 0.5 ? EUC : EUC2, 30), 2.5 + uu * 1.6 + c * 0.01, 0.6 + 0.4 * light(a));
+      }
+    });
+    for (let c = 0; c < 70; c++) {
+      const a = R() * 6.283, b = R() * Math.PI, rad = 4 + R() * 7;
+      pt(h.x + rad * Math.sin(b) * Math.cos(a), h.y + rad * Math.cos(b) * 0.7, h.z + rad * Math.sin(b) * Math.sin(a),
+        jit(R() < 0.5 ? EUC : EUC2, 26), 4.6 + R() * 0.9, 0.55 + 0.45 * R());
+    }
+  });
+
+  // 5. Tulipanes blancos y rosas
+  heads.filter((h) => h.type === 'wTulip').forEach((h) => buildTulip(h, TUL, TUL_IN));
+  heads.filter((h) => h.type === 'pTulip').forEach((h) => buildTulip(h, PINK, PINK2));
+
+  // 6. Lirios blancos y rosas con pétalos y estambres visibles
+  heads.filter((h) => h.type === 'wLily').forEach((h) =>
+    buildLily(h, LIL_W, LIL_W2, CENTRE_W, STAMEN_W, ANTHER_W));
+  heads.filter((h) => h.type === 'pLily').forEach((h) =>
+    buildLily(h, LIL_P, LIL_P2, CENTRE_P, STAMEN_P, ANTHER_P));
+
+  // 7. Punto de unión: tallos atados con dos anillos de cinta
+  KIND = 'ribbon';
+  for (let k = 0; k < 40; k++) {
+    const a = (k / 40) * Math.PI * 2;
+    pt(4.2 * Math.cos(a), TIE[1] + 1.2, 4.2 * Math.sin(a), jit(TWINE, 12), 6.0, 0.95);
+    pt(4.8 * Math.cos(a), TIE[1] - 1.8, 4.8 * Math.sin(a), jit(TWINE, 12), 6.0, 0.85);
+  }
+
+  // 8. Lazo con dos asas y dos colas delante del punto de unión
+  for (let k = 0; k < 44; k++) {
+    const a = (k / 44) * Math.PI * 2;
+    pt(-5.5 + 5 * Math.cos(a), TIE[1] + 2 + 3.4 * Math.sin(a), 7, jit(TWINE, 10), 6.8, 0.98);
+    pt(5.5 + 5 * Math.cos(a), TIE[1] + 2 + 3.4 * Math.sin(a), 7, jit(TWINE, 10), 6.8, 0.98);
+  }
+  for (let k = 0; k <= 24; k++) {
+    const u = k / 24;
+    pt(-1 - 7 * u + 1.5 * Math.sin(u * 6), TIE[1] - 2 - 22 * u, 6 + 3 * u, TWINE, 7.0, 0.95);
+    pt(1 + 9 * u - 1.5 * Math.sin(u * 5), TIE[1] - 2 - 24 * u, 6 + 3 * u, TWINE, 7.0, 0.95);
+  }
+}
+buildBouquet();
+
+let stage = 'bouquet';
+let morphStarted = 0;
+let morphTargets = null;
+const MORPH_MS = 2100;
+// ---------- Brisa suave de invierno (de derecha a izquierda) ----------
+function gustAt(t) {
+  const ramp = clamp01((t - 1.0) / 3.0);
+  return ramp * (0.55 + 0.3 * Math.sin(t * 0.45) + 0.15 * Math.sin(t * 1.13 + 0.7) + 0.1 * Math.sin(t * 2.7));
+}
+
+// Desplazamiento de un punto. La base del tallo queda fija; las flores de arriba se mueven más.
+// g es la fuerza de la ráfaga, calculada una sola vez por cuadro.
+function windOffset(p, t, g) {
+  const hf = clamp01((p.y + 58) / 150);
+  const k = p.kind === 'ribbon' ? 0.35 : 1;
+  const lean = -g * 7.5 * Math.pow(hf, 1.6);
+  const wave = Math.sin(t * 0.9 - p.x * 0.05 + p.z * 0.03) * 1.2 * hf * (0.4 + g);
+  let dx = (lean + wave) * k;
+  let dy = 0;
+  const dz = Math.sin(t * 0.6 + p.ph * 0.3) * 0.8 * hf * k;
+  if (p.kind === 'leaf' || p.kind === 'bloom') {
+    const flut = Math.sin(t * 2.6 + p.ph * 2.0) * 0.9 + Math.sin(t * 4.3 + p.ph) * 0.4;
+    dx += flut * (0.3 + g) * hf;
+    dy += Math.cos(t * 3.1 + p.ph) * 0.5 * g * hf;
+  }
+  return { dx, dy, dz };
+}
+
+// ---------- Código de fondo tenue ----------
+const CODE = [
+  "def bloom(t):",
+  "  key = np.array([-0.35, 0.85, 0.65])",
+  "  return rot_y(petals, sway(t))",
+  "SPK = np.random.default_rng(13).random((1600, 5))",
+  "for stem in bouquet: draw(stem, t)",
+  "if t > 7.0: shimmer(flowers)",
+  "rim = [cos(t * 0.8), 0.4, sin(t * 0.8)]",
+  "# for Adriana, with love"
+];
+
+// ---------- Copos de nieve ----------
+const FLAKES = [];
+function makeFlakes() {
+  FLAKES.length = 0;
+  const n = Math.round(Math.min(160, Math.max(50, (W * H) / 9000)));
+  for (let i = 0; i < n; i++) {
+    const z = Math.random();
+    FLAKES.push({
+      x: Math.random() * W,
+      y: Math.random() * H,
+      zq: Math.round(z * 15),   // profundidad cuantizada, para reutilizar sprites
+      v: (12 + z * 30) * (0.8 + Math.random() * 0.4),
+      drift: Math.random() * 6.283,
+      cyc: 0.6 + Math.random() * 1.2,
+      ci: Math.floor(Math.random() * SNOW_CH.length)
+    });
+  }
+}
+
+// Sprite pre-dibujado de un copo (se crea una vez y se reutiliza)
+function snowSprite(gi, zq) {
+  const key = zq * 8 + gi;
+  let s = SPRITES.get(key);
+  if (s) return s;
+  const size = Math.round(Math.max(14, 12 + (zq / 15) * 18));
+  const alpha = 0.3 + (zq / 15) * 0.65;
+  const c = document.createElement('canvas');
+  c.width = Math.ceil(size * 1.2);
+  c.height = Math.ceil(size * 1.4);
+  const g = c.getContext('2d');
+  g.font = `bold ${size}px "Courier New", Consolas, monospace`;
+  g.fillStyle = `rgba(225, 240, 255, ${alpha.toFixed(3)})`;
+  g.textBaseline = 'alphabetic';
+  g.fillText(SNOW_CH[gi], 0, size);
+  s = { c, size };
+  SPRITES.set(key, s);
+  return s;
+}
+
+function drawBackground(t, dt) {
+  ctx.fillStyle = '#050811';
+  ctx.fillRect(0, 0, W, H);
+  ctx.textBaseline = 'alphabetic';
+  ctx.font = `${Math.max(9, Math.round(fs * 0.9))}px "Courier New", Consolas, monospace`;
+  ctx.fillStyle = 'rgba(143, 227, 192, 0.07)';
+  for (let j = 0; j < CODE.length; j++) {
+    const y = ((j * 46 + t * 9) % (H + 60)) - 30;
+    ctx.fillText(CODE[j], 10 + (j % 3) * W * 0.12, y);
+  }
+  for (const f of FLAKES) {
+    f.y += f.v * dt;
+    f.drift += dt * 0.6;
+    f.x += Math.sin(f.drift) * (0.2 + (f.zq / 15) * 0.5);
+    if (f.y > H + 10) { f.y = -10; f.x = Math.random() * W; }
+    if (f.x < -10) f.x = W + 10;
+    if (f.x > W + 10) f.x = -10;
+    const gi = (f.ci + Math.floor(t * f.cyc * 2)) % SNOW_CH.length;
+    const s = snowSprite(gi, f.zq);
+    ctx.drawImage(s.c, Math.round(f.x), Math.round(f.y) - s.size);
+  }
+}
+
+// ---------- Morph ASCII reversible: bouquet <-> sobre CSS ----------
+// Los puntos destino se calculan leyendo el tamaño y la posición REALES del sobre CSS.
+// Así el dibujo ASCII usa exactamente su rectángulo, pliegues, solapa y sello.
+function makeEnvelopeTargets() {
+  const env = document.querySelector('.envelope').getBoundingClientRect();
+  const x = env.left, y = env.top, w = env.width, h = env.height;
+  const cx = x + w * 0.5, cy = y + h * 0.48;
+
+  // El CSS dibuja una superficie completa: primero llenamos TODO el mismo rectángulo
+  // con caracteres ASCII distribuidos uniformemente (no solo el contorno).
+  // El resto de puntos dibuja los pliegues, la solapa y el sello encima.
+  const fillCount = Math.floor(PTS.length * 0.82);
+  const targets = new Array(PTS.length);
+  const golden = 0.6180339887498949;
+  const rows = Math.max(1, Math.ceil(Math.sqrt(fillCount * h / w)));
+  const cols = Math.max(1, Math.ceil(fillCount / rows));
+
+  for (let i = 0; i < fillCount; i++) {
+    // Rejilla escalonada para que el relleno no forme bandas visibles.
+    const row = Math.floor(i / cols);
+    const col = i % cols;
+    const stagger = (row % 2) * 0.5;
+    const jitterX = ((i * golden) % 1 - 0.5) * 0.28;
+    const jitterY = ((i * golden * golden) % 1 - 0.5) * 0.28;
+    targets[i] = {
+      x: x + ((col + stagger + 0.5 + jitterX) / cols) * w,
+      y: y + ((row + 0.5 + jitterY) / rows) * h,
+      heart: false,
+      tone: 'paper'
+    };
+  }
+
+  // Geometría de los detalles. Las coordenadas usan los mismos porcentajes
+  // que los clip-path del sobre CSS, por lo que encajan con su tamaño real.
+  const sealRing = [];
+  for (let k = 0; k <= 96; k++) {
+    const a = (k / 96) * Math.PI * 2;
+    sealRing.push([cx + Math.cos(a) * 23, cy + Math.sin(a) * 23]);
+  }
+  const heart = [];
+  for (let k = 0; k <= 96; k++) {
+    const a = (k / 96) * Math.PI * 2;
+    const hx = 16 * Math.pow(Math.sin(a), 3);
+    const hy = 13 * Math.cos(a) - 5 * Math.cos(2*a) - 2 * Math.cos(3*a) - Math.cos(4*a);
+    heart.push([cx + hx * 0.78, cy - hy * 0.78]);
+  }
+
+  const paths = [
+    { points: [[x,y],[x+w,y],[x+w,y+h],[x,y+h],[x,y]], tone:'edge' },
+    { points: [[x,y],[cx,y+h*.68],[x+w,y]], tone:'flap' },
+    { points: [[x,y+h],[cx,y+h*.42],[x+w,y+h]], tone:'pocket' },
+    { points: [[x,y],[cx,y+h*.42],[x+w,y]], tone:'crease' },
+    { points: [[x,y+h],[cx,y+h*.42],[x+w,y+h]], tone:'crease' },
+    { points: sealRing, tone:'seal' },
+    { points: heart, tone:'heart' }
+  ];
+
+  const detailCount = PTS.length - fillCount;
+  const lengths = paths.map(path =>
+    path.points.slice(1).reduce((sum, pt, i) =>
+      sum + Math.hypot(pt[0] - path.points[i][0], pt[1] - path.points[i][1]), 0)
+  );
+  const total = lengths.reduce((a,b)=>a+b,0);
+  let cumulative = 0;
+  const ranges = paths.map((path, i) => {
+    const begin = cumulative;
+    cumulative += lengths[i] / total;
+    return { path, begin, end: cumulative };
+  });
+
+  for (let n = 0; n < detailCount; n++) {
+    const u = (n + 0.5) / detailCount;
+    const range = ranges.find(r => u <= r.end) || ranges[ranges.length - 1];
+    const local = (u - range.begin) / (range.end - range.begin);
+    const path = range.path.points;
+    const pathLength = lengths[ranges.indexOf(range)];
+    const distance = Math.max(0, Math.min(1, local)) * pathLength;
+    let walked = 0, point = path[path.length - 1];
+    for (let q = 1; q < path.length; q++) {
+      const a = path[q-1], b = path[q];
+      const seg = Math.hypot(b[0]-a[0], b[1]-a[1]);
+      if (walked + seg >= distance || q === path.length - 1) {
+        const f = seg ? Math.max(0, Math.min(1, (distance-walked)/seg)) : 0;
+        point = [a[0] + (b[0]-a[0])*f, a[1] + (b[1]-a[1])*f];
+        break;
+      }
+      walked += seg;
+    }
+    targets[fillCount + n] = {
+      x: point[0], y: point[1],
+      heart: range.path.tone === 'heart',
+      tone: range.path.tone
+    };
+  }
+  return targets;
+}
+function bouquetScreenPoint(p, elapsed, gust) {
+  const wind=windOffset(p,elapsed,gust);
+  const depth=CAM-(p.z+wind.dz), f=CAM/depth;
+  return {x:W/2+(p.x+wind.dx)*f*UNIT, y:H*.5-(p.y+wind.dy-25)*f*UNIT};
+}
+function renderMorph(now) {
+  if(!morphTargets) morphTargets=makeEnvelopeTargets();
+  const raw=Math.min(1,(now-morphStarted)/MORPH_MS);
+  const ease=raw*raw*(3-2*raw);
+  const elapsed=(now-morphStarted)/1000, gust=gustAt(elapsed);
+  ctx.font=`${Math.max(9,Math.round(fs*.9))}px "Courier New", Consolas, monospace`;
+  ctx.textBaseline='middle';
+  const reverse=stage==='reverseMorph';
+  for(let i=0;i<PTS.length;i++){
+    const p=PTS[i], target=morphTargets[i], bouquet=bouquetScreenPoint(p,reverse?(now-t0)/1000:elapsed,gust);
+    const x=reverse?target.x+(bouquet.x-target.x)*ease:bouquet.x+(target.x-bouquet.x)*ease;
+    const y=reverse?target.y+(bouquet.y-target.y)*ease:bouquet.y+(target.y-bouquet.y)*ease;
+    const amount=reverse?1-ease:ease;
+    const toneColors = {
+      paper:[232,207,166], edge:[151,105,65], flap:[246,226,192],
+      pocket:[220,184,137], crease:[174,130,83], seal:[181,43,67], heart:[255,225,220]
+    };
+    const targetColor = toneColors[target.tone] || (target.heart ? [238,116,139] : [239,215,177]);
+    const r=Math.round(p.r*(1-amount)+targetColor[0]*amount);
+    const gg=Math.round(p.g*(1-amount)+targetColor[1]*amount);
+    const b=Math.round(p.bl*(1-amount)+targetColor[2]*amount);
+    const glyph = target.tone === 'heart' && amount > .45 ? '♥'
+      : target.tone === 'seal' && amount > .45 ? '●'
+      : target.tone === 'edge' || target.tone === 'crease' ? (i%2 ? '/' : '\\')
+      : target.tone === 'flap' || target.tone === 'pocket' ? (i%3 ? '+' : '#')
+      : (i%5===0 ? '#' : (i%2===0 ? ':' : '.'));
+    ctx.fillStyle=`rgb(${r},${gg},${b})`;
+    ctx.fillText(glyph,x,y);
+  }
+  if(raw>=1){
+    morphTargets=null;
+    if(reverse){ stage='bouquet'; }
+    else {
+      stage='letter';
+      $('letter').classList.add('on');
+      requestAnimationFrame(()=>requestAnimationFrame(()=>$('letter').classList.add('opened')));
+    }
+  }
+}
+
+// ---------- Dibujo del ramo ASCII ----------
+function renderScene(t) {
+  for (let q = 0; q < dirty.length; q++) zb[dirty[q]] = Infinity;
+  dirty.length = 0;
+  UNIT = Math.min(W / 110, H / 175);
+  const shimmer = t > 7, g = gustAt(t);
+  for (let k = 0; k < PTS.length; k++) {
+    const p = PTS[k], age = t - p.t0;
+    if (age < 0) continue;
+    const w = windOffset(p, t, g);
+    const x = p.x + w.dx, y = p.y + w.dy, z = p.z + w.dz;
+    const depth = CAM - z, f = CAM / depth;
+    const sx = W / 2 + x * f * UNIT, sy = H * 0.5 - (y - 25) * f * UNIT;
+    const col = Math.floor(sx / cw), row = Math.floor(sy / ch);
+    if (col < 0 || row < 0 || col >= cols || row >= rows) continue;
+    const i = row * cols + col;
+    if (depth >= zb[i]) continue;
+    if (zb[i] === Infinity) dirty.push(i);
+    let brightness = p.b * (1.1 - 0.2 * depth / CAM);
+    let symbol = null, r = p.r, gC = p.g, bl = p.bl;
+    if (age < 0.6) {
+      brightness *= 0.6 + 0.4 * (age / 0.6);
+      if (R() < 0.5) symbol = RAMP[Math.floor(R() * RAMP.length)];
+    }
+    if (shimmer) {
+      brightness *= 0.92 + 0.08 * Math.sin(t * 2 + p.ph);
+      if (((p.ph * 1000 + Math.floor(t * 10)) % 37) < 0.9) symbol = RAMP[Math.floor(R() * RAMP.length)];
+      if (p.sp && Math.sin(t * 3 + p.ph) > 0.93) {
+        symbol = '*'; r = 255; gC = 248; bl = 214;
+      }
+    }
+    brightness = clamp01(brightness);
+    zb[i] = depth;
+    chs[i] = symbol || RAMP[Math.min(RAMP.length - 1, Math.floor((1 - brightness) * RAMP.length))];
+    rr[i] = clamp(r * brightness); gg[i] = clamp(gC * brightness); bb[i] = clamp(bl * brightness);
+  }
+  for (let q = 0; q < dirty.length; q++) {
+    const i = dirty[q], col = i % cols, row = (i / cols) | 0;
+    const x0 = Math.round(col * cw), x1 = Math.round((col + 1) * cw);
+    const y0 = Math.round(row * ch), y1 = Math.round((row + 1) * ch);
+    ctx.fillStyle = `rgb(${rr[i] | 0}, ${gg[i] | 0}, ${bb[i] | 0})`;
+    ctx.fillRect(x0, y0, x1 - x0 + 1, y1 - y0 + 1);
+  }
+}
+function updateStage(dt, t) {
+  $('nextBtn').classList.toggle('show', stage === 'bouquet' && t >= 10);
+}
+
+// ---------- Tamaño y bucle principal ----------
+function resize() {
+  // Limitamos la densidad de pantalla a 2 para mantener 60 fps en teléfonos
+  DPR = Math.min(window.devicePixelRatio || 1, 2);
+  W = window.innerWidth;
+  H = window.innerHeight;
+  canvas.width = Math.round(W * DPR);
+  canvas.height = Math.round(H * DPR);
+  canvas.style.width = W + 'px';
+  canvas.style.height = H + 'px';
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+
+  cols = W < 700 ? 360 : 720;
+  cw = W / cols;
+  fs = cw / 0.6;
+  ch = cw * 1.15;
+  rows = Math.ceil(H / ch) + 1;
+  const n = cols * rows;
+  zb = new Float32Array(n).fill(Infinity);
+  chs = new Array(n).fill(' ');
+  rr = new Uint8ClampedArray(n); gg = new Uint8ClampedArray(n); bb = new Uint8ClampedArray(n);
+  dirty.length = 0;
+  makeFlakes();
+}
+
+let started = false;
+let t0 = 0;
+let last = performance.now();
+function loop(now) {
+  requestAnimationFrame(loop);
+  const dt = Math.min(0.05, (now - last) / 1000);
+  last = now;
+  drawBackground(now / 1000, dt);
+  if (started) {
+    const t = (now - t0) / 1000;
+    updateStage(dt, t);
+    if (stage === 'morphing' || stage === 'reverseMorph') renderMorph(now);
+    else if (stage === 'bouquet') renderScene(t);
+  }
+}
+
+// ---------- Contenido de la carta y controles ----------
+$('ltitle').textContent = LETTER_TITLE;
+$('lsig').textContent = SIGNATURE;
+LETTER_PARAGRAPHS.forEach((text) => {
+  const p = document.createElement('p');
+  p.textContent = text;
+  $('lbody').appendChild(p);
+});
+
+$('openBtn').addEventListener('click', () => {
+  if (MUSIC_SRC) {
+    const bgm = $('bgm');
+    bgm.src = MUSIC_SRC;
+    bgm.volume = 0.5;
+    bgm.play().catch(() => {});
+  }
+  $('intro').classList.remove('on');
+  started = true;
+  t0 = performance.now();
+});
+
+$('nextBtn').addEventListener('click', () => {
+  if (stage !== 'bouquet') return;
+  stage = 'morphing';
+  morphStarted = performance.now();
+  morphTargets = makeEnvelopeTargets();
+  $('nextBtn').classList.remove('show');
+  if (MUSIC_SRC) {
+    const bgm = $('bgm');
+    if (!bgm.src) bgm.src = MUSIC_SRC;
+    if (bgm.paused) bgm.play().catch(() => {});
+  }
+});
+
+$('backBtn').addEventListener('click', () => {
+  if (stage !== 'letter') return;
+  // Fase 1: la carta vuelve al interior y la solapa cierra el sobre.
+  stage = 'closing';
+  $('letter').classList.remove('opened');
+  $('letter').classList.add('closing');
+
+  // Fase 2: cuando termina el cierre, el sobre cerrado hace morph inverso al bouquet.
+  window.setTimeout(() => {
+    $('letter').classList.remove('closing', 'on');
+    stage = 'reverseMorph';
+    morphStarted = performance.now();
+    morphTargets = makeEnvelopeTargets();
+  }, 760);
+});
+
+window.addEventListener('resize', resize);
+window.addEventListener('orientationchange', resize);
+resize();
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
